@@ -13,7 +13,7 @@ function unsay() { $('caption').classList.remove('on'); A.hush(); }
 const title = (t, s = '') => { $('ptitle').textContent = t; $('psub').textContent = s; };
 const show = (...ids) => document.querySelectorAll('[data-part]').forEach(e => { e.hidden = !ids.includes(e.dataset.part); });
 function btns(list) { const b = $('acts'); b.replaceChildren(...list.map(([label, fn, cls = '']) => { const e = document.createElement('button'); e.className = 'btn ' + cls; e.textContent = label; e.onclick = () => { sfx.click(); fn(); }; return e; })); }
-function go(s, arg) { epoch++; state = s; busy = false; clearTimeout(offT); document.body.dataset.s = s; document.body.classList.remove('siren'); A.music(false); W.reset(); M.input && Object.keys(M.input).forEach(k => delete M.input[k]); W.place(s === 'mission' ? 'snow' : 'hangar'); box(); title(''); btns([]); $('hint').textContent = ''; $('meter').hidden = true; screens[s](arg); }
+function go(s, arg) { epoch++; state = s; busy = false; clearTimeout(offT); document.body.dataset.s = s; document.body.classList.remove('siren', 'parcel'); A.music(false); W.reset(); M.input && Object.keys(M.input).forEach(k => delete M.input[k]); W.place(s === 'mission' ? 'snow' : 'hangar'); box(); title(''); btns([]); $('hint').textContent = ''; $('meter').hidden = true; screens[s](arg); }
 
 // ---- keypad
 let typed = '', onCode;
@@ -35,7 +35,10 @@ const screens = {
   },
   // ---- Christmas morning starts here
   sealed() {
-    W.setPower(0, 1); W.shoot('dark', 9); mech.face('off'); mech.paint(0); mech.label(''); show('keys'); title('Top secret delivery', 'Enter the pilot code from your letter.'); F.load().catch(() => {});
+    // Asleep: a blinking beacon until the first touch, which is also what lets iPadOS play sound.
+    W.setPower(0, 1); W.shoot('parcel', 9); W.setBeacon(true); document.body.classList.add('parcel'); $('parcelFor').textContent = `For pilot ${me()}`;
+    $('parcel').onclick = async () => { $('parcel').onclick = null; A.unlock(); document.body.classList.add('opening'); sfx.rumble(); sfx.bells(16); W.forever(() => { if (document.body.classList.contains('opening')) W.shake(.07); }); await wait(1.3); mech.face('blink'); await wait(.35); mech.face('off'); await wait(.5); mech.face('blink'); await wait(.5); mech.face('off'); await wait(.7); document.body.classList.remove('opening', 'parcel'); W.shoot('dark', 2.5); sfx.clank(); };
+    mech.paint(0); mech.label(''); show('keys'); title('Top secret delivery', 'Enter the pilot code from your letter.'); F.load().catch(() => {});
     keypad(c => { if (c === S.code) go('wake'); else { wrong(); $('psub').textContent = 'That code does not match. Check your letter.'; } });
   },
   async wake() {

@@ -43,6 +43,7 @@ export const sfx = {
   alarm: () => { for (let i = 0; i < 4; i++) { tone(620, .3, { type: 'square', to: 930, vol: .13, at: i * .6 }); tone(930, .3, { type: 'square', to: 620, vol: .13, at: i * .6 + .3 }); } },
   power: () => { tone(40, 2.6, { type: 'sawtooth', to: 220, vol: .2 }); tone(80, 2.6, { to: 660, vol: .15 }); noise(2.4, { from: 100, to: 2500, vol: .12 }); },
   rocket: (d = 2) => { noise(d, { from: 300, to: 1100, vol: .8 }); tone(55, d, { type: 'sawtooth', to: 90, vol: .2 }); },
+  rumble: () => { noise(3.4, { from: 70, to: 190, vol: 1 }); tone(36, 3.4, { type: 'triangle', to: 52, vol: .7 }); [0, .55, 1.1, 1.65].forEach(at => tone(80, .3, { to: 34, vol: .6, at })); },
   zap: () => { tone(200, .6, { to: 900, vol: .16 }); tone(204, .8, { type: 'triangle', to: 910, vol: .12 }); },
   bells: (n = 10) => { for (let i = 0; i < n; i++) [2100, 2830, 3570].forEach(f => tone(f, .16, { vol: .045, at: i * .2 })); },
 };

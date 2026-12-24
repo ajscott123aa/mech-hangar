@@ -39,3 +39,6 @@ dialog{border:0;border-radius:22px;background:#26302e;color:var(--paper);width:m
 @media (prefers-reduced-motion:reduce){.siren::after{animation:none;opacity:.4}.beam{animation:none;top:50%}}
 @media (max-width:500px){#panel{padding:18px;gap:9px}#panel h1{font-size:32px}.camview{height:25vh}#keys button{height:52px}#cmds{gap:7px}#cmds button{height:84px;font-size:17px}#hint{font-size:27px;bottom:calc(215px + var(--sb))}#caption{font-size:19px}}
 #oops{position:absolute;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#0f1514;font-size:24px;text-align:center}
+#parcel{display:none;position:absolute;inset:0;z-index:3;border:0;background:none;padding:24px 24px calc(6vh + var(--sb));flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;text-align:center;text-shadow:0 3px 16px #000}.parcel #parcel{display:flex}.parcel #panel{visibility:hidden}
+#parcel b{font:900 clamp(32px,5.4vw,62px)/1.02 "Avenir Next Condensed",system-ui,sans-serif;text-wrap:balance}#parcel span{font-size:clamp(20px,2.6vw,30px)}#parcel em{font-style:normal;font-size:20px;color:var(--amber);margin-top:8px;animation:pulse 1.2s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.35}}.opening #parcel{opacity:0;transition:opacity .5s}
+@media (prefers-reduced-motion:reduce){#parcel em{animation:none}}

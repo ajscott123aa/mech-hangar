@@ -77,7 +77,7 @@ export function sleigh() {
 }
 
 // ---------- camera
-const C = { hangar: [0, 4.6, 16.5, 0, 2.35, 0], wide: [3.5, 5.5, 22, 0, 4.5, 0], side: [9.5, 4, 12.5, 0, 2.9, 1.4], close: [1.6, 4.9, 8.6, 0, 4, 0], dark: [2.4, 1.8, 13.5, 2.6, 3.3, 0], panel: [2.4, 4.4, 14.5, 2.9, 2.9, 0], mission: [11.5, 7.6, 12.6, -.6, 3.9, -3.6], sky: [0, 4, 17, 1, 11.5, -20] };
+const C = { parcel: [0, 1.9, 14.5, 0, 2.7, 0], hangar: [0, 4.6, 16.5, 0, 2.35, 0], wide: [3.5, 5.5, 22, 0, 4.5, 0], side: [9.5, 4, 12.5, 0, 2.9, 1.4], close: [1.6, 4.9, 8.6, 0, 4, 0], dark: [2.4, 1.8, 13.5, 2.6, 3.3, 0], panel: [2.4, 4.4, 14.5, 2.9, 2.9, 0], mission: [11.5, 7.6, 12.6, -.6, 3.9, -3.6], sky: [0, 4, 17, 1, 11.5, -20] };
 const P = V(2.4, 1.8, 13.5), L = V(2.6, 3.3, 0); let shot = 'dark', camRate = 2.2, shakeAmt = 0;
 export const shoot = (n, r = 2.2) => { shot = n; camRate = r; };
 export const shake = a => { shakeAmt = Math.max(shakeAmt, a); };
@@ -95,8 +95,9 @@ export const wait = s => new Promise(r => waits.push([now + s, r]));
 export const each = (s, fn) => { const t0 = now; ticks.push(() => { const u = Math.min(1, (now - t0) / s); fn(u); return u < 1; }); return wait(s); };
 export const forever = fn => ticks.push(dt => { fn(dt); return true; });
 export let alarm = false; export const setAlarm = v => { alarm = v; };
+export let beacon = false; export const setBeacon = v => { beacon = v; };
 export let party = false; export const setParty = v => { party = v; };
-export function reset() { waits = []; ticks = []; [...props.children].forEach(drop); mech.thrust = 0; mech.shieldOn = false; mech.pose(); alarm = party = false; }
+export function reset() { waits = []; ticks = []; [...props.children].forEach(drop); mech.thrust = 0; mech.shieldOn = false; mech.pose(); alarm = party = beacon = false; }
 const ray = new T.Raycaster(); export function hitMech(x, y) { ray.setFromCamera({ x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2 }, cam); return ray.intersectObject(mech.body, true).length > 0; }
 let last = performance.now();
 export function step(dt) {
@@ -104,7 +105,7 @@ export function step(dt) {
   const cur = ticks; ticks = []; const keep = cur.filter(f => f(dt)); ticks = keep.concat(ticks);
   power += (powerT - power) * Math.min(1, dt * 1.8); mech.power = power; mech.update(dt);
   const dim = snow.visible ? 1 : .1 + .9 * power; hemi.intensity = .55 * dim; key.intensity = 2.1 * dim * (alarm ? .35 : 1); rim.intensity = (snow.visible ? 2.2 : 1.6) * (.35 + .65 * power); scene.environmentIntensity = .38 * dim; R.toneMappingExposure = .82;
-  siren.color.set(party ? `hsl(${(now * 220) % 360},100%,55%)` : '#ff2a1a'); siren.intensity = alarm ? 90 * (.5 + .5 * Math.sin(now * 11)) : party ? 60 : 0;
+  siren.color.set(party ? `hsl(${(now * 220) % 360},100%,55%)` : beacon ? '#ffa52e' : '#ff2a1a'); siren.intensity = alarm ? 90 * (.5 + .5 * Math.sin(now * 11)) : party ? 60 : beacon ? 46 * Math.max(0, Math.sin(now * 2.6)) ** 2 : 0;
   bulbs.forEach((m, i) => { m.emissiveIntensity = (.25 + 2 * power) * (party ? ((i + Math.floor(now * 8)) % 3 ? .2 : 2) : .75 + .25 * Math.sin(now * 2 + i * 1.7)); });
   if (mech.flame > .2 && Math.random() < .8) burst(V((Math.random() - .5) * 1.4, mech.cur.y + 1.4, mech.baseRy ? 1.5 : -1.5), 2, { colors: ['#ffb648', '#ff7a2e', '#cfcfcf'], speed: 1.6, size: .16, life: .7, up: -7, g: 2 });
   if (snow.visible) { for (let i = 0; i < flakesN; i++) { fp[i * 3 + 1] -= dt * (1.4 + (i % 5) * .3); fp[i * 3] += Math.sin(now + i) * dt * .3; if (fp[i * 3 + 1] < 0) fp[i * 3 + 1] = 16; } flakes.geometry.attributes.position.needsUpdate = true; }
