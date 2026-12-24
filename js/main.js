@@ -15,8 +15,18 @@ const me = () => S.name || 'Pilot', bot = () => S.mech || 'Your mech', sleep = m
 let state = '', epoch = 0, busy = false, trust = 0, capT;
 
 // Every spoken line is a key in lines.js, so it can have a recorded clip.
-function say(key) { const l = LINES[key], i = Math.floor(Math.random() * l.length), text = l[i].replaceAll('{p}', me()), c = $('caption'); c.textContent = text; c.classList.add('on'); clearTimeout(capT); capT = setTimeout(() => c.classList.remove('on'), 2000 + text.length * 60); A.speak(key + (i + 1), text); }
-function unsay() { $('caption').classList.remove('on'); A.hush(); }
+function say(key) { const l = LINES[key], i = Math.floor(Math.random() * l.length), text = l[i].replaceAll('{p}', me()), c = $('caption'); c.classList.remove('ask', 'story'); c.textContent = text; c.classList.add('on'); clearTimeout(capT); capT = setTimeout(() => c.classList.remove('on'), 2600 + text.length * 115); A.speak(key + (i + 1), text); }
+// Story lines stay until he taps. Taps in the first second are ignored, so fast tapping cannot skip a line he has not read;
+// the arrow shows when it is ready. The cover also swallows that tap, so it never presses what is underneath.
+let told = null;
+function tell(key) {
+  shush(); say(key); clearTimeout(capT); // a line that is told has no timer
+  const me = told = {}, el = $('tell'), c = $('caption'); let armed = false, down = false; el.hidden = false; c.classList.add('story');
+  setTimeout(() => { if (told === me) { armed = true; c.classList.add('ask'); } }, 1000);
+  return new Promise(done => { el.onpointerdown = () => { A.unlock(); down = armed; }; el.onpointerup = () => { if (!down || told !== me) return; sfx.click(); told = null; c.classList.remove('ask', 'on'); setTimeout(() => { if (!told) el.hidden = true; }, 300); done(); }; });
+}
+function shush() { told = null; $('tell').hidden = true; $('caption').classList.remove('ask', 'story'); }
+function unsay() { shush(); $('caption').classList.remove('on'); A.hush(); }
 const tune = (m, sec) => { if (S.music) Mu.start(m, sec); };
 const lights = (v, now) => { $('dim').style.transition = now ? 'none' : ''; $('dim').style.opacity = (1 - v) * .92; };
 const title = (t, s = '') => { $('ptitle').textContent = t; $('psub').textContent = s; };
@@ -26,6 +36,7 @@ const unlocks = l => { const a = [...FINISH.filter(f => f.lv === l).map(f => f.n
 Tr.init({ say, unlocks, tune });
 function look() { mech.finish(S.finish); mech.helmet(S.helmet); mech.label(S.mech); mech.paint(S.paint); mech.setLevel(S.level); }
 function go(s, arg) {
+  if (s !== 'hangar' || !['lock', 'code'].includes(state)) unsay(); // only the welcome line carries over to the next screen
   epoch++; state = s; busy = false; clearTimeout(offT); document.body.dataset.s = s; document.body.classList.remove('siren', 'parcel', 'opening', 'cine', 'busy', 'impact', 'bossing'); $('flash').classList.remove('on'); $('evo').classList.remove('on'); $('combo').textContent = ''; $('pops').replaceChildren();
   Tr.stop(); W.reset(); Object.keys(M.input).forEach(k => delete M.input[k]); W.place('hangar'); if (!['hangar', 'train', 'shop', 'mission', 'board', 'run'].includes(s)) Mu.stop(); box(); title(''); btns([]); hint(''); $('meter').hidden = true; screens[s](arg);
 }
@@ -59,7 +70,7 @@ const screens = {
   },
   async wake() {
     show(); unsay(); sfx.yes(); await wait(.7); sfx.power(); lights(1); await wait(2.2); sfx.clank(); mech.face('scan'); W.shoot('close', 1.2); mech.pose({ hy: .5 }, 3); await wait(1); mech.pose({ hy: -.5 }, 3); await wait(1.1); mech.pose({ hx: .12 }, 4); mech.face('open'); W.shoot('hero', 3); W.shock(V(0, .1, 0), '#ffd23e', 12, 1); mech.auraT = .8; sfx.boom(); W.shake(.8); await wait(.6); mech.auraT = 0; W.shoot('close', 2);
-    say('hello'); await wait(3.4); mech.face('happy'); say('areyou'); await wait(4.2); mech.face('open'); say('learn'); await wait(3.6); go('enroll');
+    await tell('hello'); mech.face('happy'); await tell('areyou'); mech.face('open'); await tell('learn'); go('enroll');
   },
   async enroll(redo) {
     const ep = epoch; W.shoot('panel'); lights(1); show('cam', 'acts'); title('Learn my pilot', 'Only the pilot should be in the picture.'); mech.face('scan'); mech.pose({ hy: .25, hx: .1 }); $('bar').style.width = 0;
@@ -78,7 +89,7 @@ const screens = {
           await sleep(160); if (ep !== epoch) return;
         }
       }
-      S.face = got; save(); box(); camOff(); sfx.yes(); mech.face('happy'); say('locked'); title('Pilot locked in', me()); $('camMsg').textContent = ''; show(); await wait(3.6); redo ? enter() : go('build');
+      S.face = got; save(); box(); camOff(); sfx.yes(); mech.face('happy'); title('Pilot locked in', me()); $('camMsg').textContent = ''; show(); await tell('locked'); redo ? enter() : go('build');
     };
     btns([['Start face scan', begin, 'main']]);
   },
@@ -117,7 +128,7 @@ const screens = {
     const ep = epoch; lights(1); W.shoot('hangar'); show(); look(); mech.face('open'); stat(); tune('hangar');
     // Auto training goes on slowly while the app is closed: a quarter of the speed, 8 hours at most, and never past the next evolution.
     const gone = S.last ? (Date.now() - S.last) / 1000 : 0; S.last = Date.now(); let back = 0; if (gone > 120 && S.auto && S.power > 100) { back = Math.min(autoGain(S.level) * Math.min(gone, 28800) * .25, Math.max(0, info(S.level + 1).at - S.power)); S.power += back; } save(); stat();
-    if (first) { busy = true; mech.pose({ bx: -2.6, be: -.9, bh: 1, bz: .3 }, 6); mech.face('happy'); say('first'); await wait(3.4); mech.pose(); mech.face('open'); busy = false; }
+    if (first) { busy = true; mech.pose({ bx: -2.6, be: -.9, bh: 1, bz: .3 }, 6); mech.face('happy'); await tell('first'); mech.pose(); mech.face('open'); busy = false; }
     else if (back > 0) { say('away'); await wait(.5); Tr.pop('+' + fmt(back), true, V(0, 5, 1)); sfx.yes(); }
     if (ep !== epoch) return; if (Tr.level() > S.level) { busy = true; document.body.classList.add('busy'); await wait(1.2); await Tr.evolve(Tr.level()); busy = false; document.body.classList.remove('busy'); mech.pose(); mech.face('open'); W.shoot('hangar'); stat(); tune('hangar', 'fun'); }
     if (ep === epoch) watch(ep);
@@ -132,8 +143,8 @@ const screens = {
   },
   async mission(i = nextUp()) {
     const m = M.MISSIONS[i], king = i === 4, tough = Math.min(4, S.done[i] + Math.floor(S.level / 3)); lights(1); W.place(king ? 'dread' : m.sky); show(); look(); mech.face('open'); $('hudTitle').textContent = m.title; $('hudStat').textContent = ''; F.close(); tune('mission', 'drama');
-    await M.run(m, tough, { say, hint, tune, meter: v => { $('meter').hidden = v === null; $('meter').firstElementChild.style.width = (v || 0) * 100 + '%'; }, prog: (n, of) => { $('hudStat').textContent = king ? `Round ${n} of ${of}` : `${n} of ${of} done`; } });
-    const pay = missionPay(S.power) * (king ? 3 : 1); S.missions++; S.done[i]++; await prize(pay, king ? 'bosswon' : 'won');
+    await M.run(m, tough, { say, tell, hint, tune, meter: v => { $('meter').hidden = v === null; $('meter').firstElementChild.style.width = (v || 0) * 100 + '%'; }, prog: (n, of) => { $('hudStat').textContent = king ? `Round ${n} of ${of}` : `${n} of ${of} done`; } });
+    const pay = missionPay(S.power) * (king ? 3 : 1); S.missions++; S.done[i]++; await prize(pay, king ? 'bosswon' : 'won', false, true);
     title(king ? 'Boss defeated' : 'Mission complete', `Power bonus: +${fmt(pay)}.`); const n = nextUp(); btns([[`Next: ${n === 4 ? 'Boss battle' : M.MISSIONS[n].title}`, () => go('mission', n), 'main'], ['Pick a mission', () => go('board')], ['Back to the hangar', () => go('hangar')]]);
   },
   // ---- Mech Rush, the number gate game
@@ -146,8 +157,8 @@ const screens = {
 };
 const nextUp = () => { const d = S.done, lo = Math.min(...d); return d.indexOf(lo); };
 // Back to the hangar in a flash, bonus power, maybe an evolution, then a results panel.
-async function prize(pay, line, sad) {
-  Tr.gainPower(pay); save(); $('flash').classList.add('on'); await wait(.15); W.reset(); hint(''); $('meter').hidden = true; W.place('hangar'); W.shoot('hero', 9, 1); await wait(.1); $('flash').classList.remove('on'); mech.face('happy'); if (sad) { mech.pose({ ax: -1.5, bx: -1.5, az: 1.1, bz: 1.1, ae: -2, be: -2 }, 8); sfx.scan(); } else { sfx.yes(); mech.pose({ ax: -2.9, bx: -2.9, az: .3, bz: .3 }, 9); } Tr.pop('+' + fmt(pay), true, V(0, 5, 1)); say(line); await wait(2.2);
+async function prize(pay, line, sad, story) {
+  Tr.gainPower(pay); save(); $('flash').classList.add('on'); await wait(.15); W.reset(); hint(''); $('meter').hidden = true; W.place('hangar'); W.shoot('hero', 9, 1); await wait(.1); $('flash').classList.remove('on'); mech.face('happy'); if (sad) { mech.pose({ ax: -1.5, bx: -1.5, az: 1.1, bz: 1.1, ae: -2, be: -2 }, 8); sfx.scan(); } else { sfx.yes(); mech.pose({ ax: -2.9, bx: -2.9, az: .3, bz: .3 }, 9); } Tr.pop('+' + fmt(pay), true, V(0, 5, 1)); if (story) await tell(line); else { say(line); await wait(2.2); }
   if (Tr.level() > S.level) await Tr.evolve(Tr.level()); W.shoot('hangar'); mech.face('happy'); mech.pose({ az: 1, bz: 1, ae: -2, be: -2 }); show('acts'); document.body.dataset.s = 'won'; tune('hangar', 'fun');
 }
 function stat() { $('hudTitle').textContent = S.mech; $('hudStat').textContent = `Power ${fmt(S.power)}`; }

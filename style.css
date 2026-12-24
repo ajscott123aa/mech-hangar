@@ -54,3 +54,7 @@ dialog{border:5px solid var(--ink);border-radius:18px;background:var(--navy);col
 .bossing #caption{top:calc(104px + var(--st))}
 @media (orientation:portrait){#bossbar{top:calc(88px + var(--st));width:70vw}.bossing #caption{top:calc(184px + var(--st))}}
 .cine #bossbar{visibility:hidden}
+/* story lines: a cover that catches the tap, and an arrow that says it is ready */
+#tell{position:absolute;inset:0;z-index:4;border:0;background:none;outline:0;touch-action:none;-webkit-tap-highlight-color:transparent}#tell[hidden]{display:none}#leave{z-index:5}
+#caption.story{padding-right:58px;transition:opacity .2s,transform .2s}#caption::after{content:"";position:absolute;right:18px;bottom:12px;border:12px solid transparent;border-top:16px solid #e8322a;border-bottom:0;opacity:0}#caption.ask::after{opacity:1;animation:nudge .9s ease-in-out infinite}@keyframes nudge{50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){#caption.ask::after{animation:none}}
