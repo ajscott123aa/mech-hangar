@@ -1,0 +1,12 @@
+// Everything the mech says. {p} shows his first name on screen; the recorded voice says "pilot" instead, so no name is ever published.
+export const LINES = {
+  hello: ['Systems online. Hello down there!'], areyou: ['The elves built this simulator for one pilot. Are you {p}?'], learn: ['Let me learn your face. Then I will obey only you.'],
+  straight: ['Look straight at me.'], left: ['Turn your head a little left.'], right: ['Now a little right.'], up: ['Chin up a tiny bit.'], smile: ['Biggest smile!'],
+  locked: ['Pilot locked in. I will never forget you, {p}.'], name: ['What will you call me?'], first: ['I obey only you, {p}. Train me, and I will evolve!'],
+  welcome: ['Pilot confirmed. Welcome back, {p}!', 'It is you! Ready for orders, {p}.', 'Hello {p}. I missed you.'], denied: ['Access denied. You are not {p}.', 'I do not know you. I obey only {p}.', 'Stop right there. Only {p} commands me.'],
+  nopunch: ['No.', 'I only punch for my pilot.', 'I could. I will not.'], nodance: ['I do not dance for strangers.', 'My dance moves are classified.', 'Absolutely not.'], noplease: ['Very polite. Still no.', 'Ask {p}. Nicely.', 'Good manners. Wrong face.'],
+  boop: ['Hee hee. That tickles.', 'Beep.', 'Hello, {p}.', 'You are my favorite pilot. Also my only pilot.'], rocket: ['Three. Two. One. Blast off!'], dance: ['Initiating dance protocol.'], danced: ['Nailed it.'], five: ['Up high, pilot! Tap my hand!'], fived: ['Best pilot ever.', 'Boom! Great hands.', 'I used only one percent power.'], fivemiss: ['Do not leave me hanging!'],
+  train: ['Training time. Hit me with everything!', 'More power, pilot!', 'Faster! I can feel it!'], lift: ['Heavy? Never heard of it.', 'Lift with me, pilot!'], auto: ['Auto training on. Tap along to boost me!'], evolve: ['My power is changing!'], evolved: ['I have evolved!', 'Look at me now, pilot!'], away: ['I kept training while you were gone.'], workshop: ['New look? Let us do it.'],
+  m1: ['Boulders are blocking Santa’s runway. Let’s clear it!'], m2: ['Avalanche! Punch every snowball before it hits the village!'], m3: ['The toy factory is frozen solid. Break it out!'], m4: ['Meteors over the North Pole! Up we go!'],
+  bigone: ['That is the biggest one yet. Give me all your power, pilot!'], finish: ['Full power. ROCKET PUNCH!'], w1: ['The runway is clear. Look up!'], w2: ['The village is safe. Listen to them cheer!'], w3: ['The factory is open. Presents for everyone!'], w4: ['The sky is clear. Make a wish, pilot.'], won: ['We did it, {p}! I feel stronger already.'],
+};

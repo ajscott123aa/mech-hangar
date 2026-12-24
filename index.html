@@ -2,11 +2,14 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Hangar 25</title><meta name="robots" content="noindex">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="My Mech"><meta name="theme-color" content="#0f1514">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="My Mech"><meta name="theme-color" content="#16245c">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png"><link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
 <body>
-<canvas id="scene"></canvas>
+<canvas id="scene"></canvas><canvas id="lines"></canvas><div id="dim"></div><div id="flash"></div><div id="pops"></div>
+<div id="pw"><small>Power</small><div id="pow"></div><div class="tr"><i id="pbar"></i></div><div id="next"></div></div><div id="combo"></div>
+<button id="auto"><b>Auto tap</b><span id="autoS"></span></button>
+<div id="evo"><p id="evoN"></p><h2 id="evoT"></h2><span id="evoU"></span></div>
 <button id="star" aria-label="Grown-up settings (hold for three seconds)"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg></button>
 <header id="hudbar"><b id="hudTitle"></b><span id="hudStat"></span></header>
 <button id="leave" class="btn"></button>
@@ -17,22 +20,24 @@
   <div data-part="setup" class="form" hidden><label>Pilot's first name<input id="inName" maxlength="14" autocomplete="off" autocapitalize="words"></label><label>Pilot code from the letter<input id="inCode" inputmode="numeric" maxlength="4" autocomplete="off"></label></div>
   <div data-part="keys" hidden><div id="dots"></div><div id="keys"></div></div>
   <div data-part="cam" class="camwrap" hidden><div class="camview"><video id="cam" playsinline muted autoplay></video><canvas id="hud"></canvas><i class="beam"></i></div><p id="camMsg"></p><div class="track"><i id="bar"></i></div></div>
-  <div data-part="build" class="form" hidden><div id="names"></div><label>Or type your own<input id="inMech" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div id="paints"></div></div>
+  <div data-part="build" class="form" hidden><div id="names"></div><label>My name<input id="inMech" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><h3>Colors</h3><div id="paints"></div><h3>Armor</h3><div id="fins" class="chips"></div><h3>Helmet</h3><div id="helms" class="chips"></div></div>
   <div id="acts" data-part="acts"></div>
 </section>
 <nav id="cmds">
   <button data-cmd="punch"><svg viewBox="0 0 24 24"><path d="M4 9h3V6h3v3h1V5h3v4h1V6h3v4h2v6a4 4 0 0 1-4 4H9a5 5 0 0 1-5-5z"/></svg>Punch</button>
   <button data-cmd="lift"><svg viewBox="0 0 24 24"><path d="M2 8h2V5h4v5h8V5h4v3h2v8h-2v3h-4v-5H8v5H4v-3H2z"/></svg>Lift</button>
+  <button data-cmd="mission" class="hot"><svg viewBox="0 0 24 24"><path d="M5 2h2v2l13 4-13 5v9H5z"/></svg>Mission</button>
   <button data-cmd="rocket"><svg viewBox="0 0 24 24"><path d="M12 1c4 3 5 7 5 10l3 4v4l-5-2H9l-5 2v-4l3-4c0-3 1-7 5-10zM10 18h4l-2 5z"/></svg>Rocket</button>
   <button data-cmd="dance"><svg viewBox="0 0 24 24"><path d="M8 4l13-2v14.500a3.500 3.500 0 1 1-3-3.400V7l-7 1v10.500A3.500 3.500 0 1 1 8 15z"/></svg>Dance</button>
   <button data-cmd="five"><svg viewBox="0 0 24 24"><path d="M6 11V5a1.500 1.500 0 0 1 3 0v5h.7V3a1.500 1.500 0 0 1 3 0v7h.7V4a1.500 1.500 0 0 1 3 0v8l1.800-2.400a1.600 1.600 0 0 1 2.600 1.900L17 19c-1 2-3 3-5 3-4 0-6-3-6-7z"/></svg>High five</button>
-  <button data-cmd="mission" class="hot"><svg viewBox="0 0 24 24"><path d="M5 2h2v2l13 4-13 5v9H5z"/></svg>Mission</button>
+  <button data-cmd="shop"><svg viewBox="0 0 24 24"><path d="M21 6.500l-3.500 3.500-3-.500-.500-3L17.500 3A6 6 0 0 0 9.700 10.300L2.500 17.500a2.800 2.800 0 0 0 4 4l7.200-7.200A6 6 0 0 0 21 6.500z"/></svg>Workshop</button>
 </nav>
 <dialog id="grown">
   <div id="gate"><h2 id="gateQ"></h2><input id="gateA" inputmode="numeric" autocomplete="off"><button class="btn main" id="gateGo">Continue</button></div>
   <div id="panelG" hidden><h2>Grown-up settings</h2><p id="gMsg"></p>
     <button class="btn" id="test">Test face matching</button><button class="btn" id="reteach">Teach the pilot's face again</button>
     <label>How picky is the face lock?<input type="range" id="strict" min="0" max="2" step="1"><span class="ends"><i>Relaxed</i><i>Normal</i><i>Strict</i></span></label>
+    <label class="row"><input type="checkbox" id="mus">Play music</label>
     <button class="btn main" id="sealBtn">Seal for delivery</button><button class="btn quiet" id="eraseBtn">Erase everything</button></div>
   <button class="btn quiet" id="gClose">Close</button>
 </dialog>

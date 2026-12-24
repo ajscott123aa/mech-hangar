@@ -1,6 +1,6 @@
 # Hangar 25
 
-A giant robot for iPad that obeys only its pilot. It runs in the browser, works offline once installed, and recognizes faces on the device. Names, codes and face data stay in the iPad's local storage and are never uploaded.
+A giant anime-style robot for iPad that obeys only its pilot. Tap to train it, evolve it, and take it on North Pole missions. The music is composed live and never plays the same way twice. It runs in the browser, works offline once installed, and recognizes faces on the device. Names, codes and face data stay in the iPad's local storage and are never uploaded.
 
 Open the site in Safari, then Share > Add to Home Screen.
 

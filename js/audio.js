@@ -1,10 +1,12 @@
-let ac, out, nbuf, beatTimer;
+const LOUD = .95; let ac, out, nbuf, bus;
 export function unlock() {
   if (!ac) {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
     ac = new (window.AudioContext || window.webkitAudioContext)();
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -5; lim.ratio.value = 14; lim.attack.value = .002; lim.release.value = .12; lim.connect(ac.destination);
     out = ac.createDynamicsCompressor();
-    const g = ac.createGain(); g.gain.value = .8; out.connect(g); g.connect(ac.destination);
+    const g = ac.createGain(); g.gain.value = .8; out.connect(g); g.connect(lim);
+    bus = ac.createGain(); bus.gain.value = LOUD; bus.connect(lim);
     nbuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     ac.onstatechange = () => { if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); };
@@ -49,23 +51,20 @@ export const sfx = {
   swoosh: () => noise(.7, { from: 300, to: 3200, vol: .4, type: 'bandpass', q: 2 }),
   bells: (n = 10) => { for (let i = 0; i < n; i++) [2100, 2830, 3570].forEach(f => tone(f, .16, { vol: .045, at: i * .2 })); },
 };
-// Music: 16 steps to the bar, scheduled slightly ahead so animation never makes it stutter.
-const N = n => 440 * 2 ** ((n - 69) / 12), TUNES = {
-  dance: { step: .117, bass: [45, 45, 57, 45, 48, 48, 55, 50], lead: [69, 0, 72, 76, 0, 74, 72, 0, 69, 69, 0, 76, 79, 0, 76, 74], root: [0, 0, 0, 0], swing: 1 },
-  mission: { step: .1, bass: [40, 40, 52, 40, 40, 52, 40, 52], lead: [64, 0, 67, 0, 71, 0, 0, 72, 71, 0, 67, 0, 69, 67, 66, 0, 64, 0, 67, 0, 71, 0, 0, 76, 74, 0, 72, 71, 72, 0, 71, 0], root: [0, -4, 3, -2] },
-};
-export function music(name) {
-  clearInterval(beatTimer); if (!name || !ac) return; const m = TUNES[name] || TUNES.dance; let i = 0, next = ac.currentTime + .05;
-  const run = () => { if (ac.state !== 'running') { next = ac.currentTime + .05; return; } if (next < ac.currentTime) next = ac.currentTime + .02; while (next < ac.currentTime + .25) { const at = next - ac.currentTime, r = m.root[(i >> 4) % 4], s = i % 16;
-    if (s % 4 === 0) tone(150, .16, { to: 42, vol: .55, at }); if (s % 8 === 4) { noise(.13, { from: 2600, to: 1300, vol: .28, type: 'bandpass', at }); tone(210, .09, { to: 120, vol: .2, at }); }
-    noise(.03, { from: 8500, vol: s % 2 ? .035 : .07, type: 'highpass', at }); if (s % 2 === 0) tone(N(m.bass[s >> 1] + r), m.step * 1.7, { type: 'sawtooth', vol: .13, at });
-    if (!m.swing) tone(N(64 + r + [0, 3, 7, 12][s % 4]), .08, { type: 'square', vol: .028, at }); const l = m.lead[i % m.lead.length]; if (l && (m.swing || (i >> 6) % 2 === 1)) { tone(N(l + (m.swing ? 0 : r)), m.step * 2, { type: 'square', vol: .055, at }); if (!m.swing) tone(N(l + r) * 1.006, m.step * 2, { type: 'sawtooth', vol: .035, at }); } i++; next += m.step; } };
-  run(); beatTimer = setInterval(run, 60);
-}
 // Robot chatter, played through the same system as everything else so nothing cuts it off. The words are in the caption.
-let chat = [];
-export function speak(text) {
-  hush(); if (!ac) return; const n = Math.min(16, Math.max(3, Math.round(text.length / 4))); let at = .03;
+let chat = [], src = null;
+function chatter(text) {
+  if (!ac) return; const n = Math.min(16, Math.max(3, Math.round(text.length / 4))); let at = .03;
   for (let i = 0; i < n; i++) { const c = text.charCodeAt((i * 7) % text.length), f = 105 + (c % 12) * 9 + (i === n - 1 ? (/\?/.test(text) ? 60 : -25) : 0), d = .065 + (c % 3) * .025, t = ac.currentTime + at, o = ac.createOscillator(), q = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (c % 2 ? 1.18 : .88), t + d); q.type = 'bandpass'; q.Q.value = 3; q.frequency.setValueAtTime(500 + (c % 7) * 190, t); q.frequency.linearRampToValueAtTime(700 + (c % 5) * 260, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.75, t + .01); g.gain.linearRampToValueAtTime(0, t + d); o.connect(q); q.connect(g); g.connect(out); o.start(t); o.stop(t + d + .02); chat.push(o); at += d + (c % 5 === 0 ? .07 : .02); }
 }
-export function hush() { for (const o of chat) try { o.stop(); } catch {} chat = []; }
+export function hush() { for (const o of chat) try { o.stop(); } catch {} chat = []; try { src?.n?.stop(); } catch {} src = null; }
+
+export const engine = () => ({ ac, bus, nbuf });
+const duck = s => { if (!ac) return; const g = bus.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(LOUD * .45, t, .05); g.setTargetAtTime(LOUD, t + s, .3); };
+// Recorded voice, if voice/manifest.json lists a clip for the line; robot chatter otherwise.
+let clips = null; const cache = {};
+fetch('voice/manifest.json').then(r => r.ok ? r.json() : []).then(l => { clips = new Set(l); }).catch(() => { clips = new Set(); });
+export async function speak(id, text) {
+  hush(); if (!ac) return; if (!clips?.has(id)) { duck(1); chatter(text); return; }
+  const me = src = {}; try { const b = cache[id] ||= await fetch(`voice/${id}.mp3`).then(r => r.arrayBuffer()).then(d => ac.decodeAudioData(d)); if (src !== me) return; const n = ac.createBufferSource(); n.buffer = b; n.connect(out); n.start(); me.n = n; duck(b.duration); } catch { chatter(text); }
+}
