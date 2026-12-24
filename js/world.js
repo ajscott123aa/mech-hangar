@@ -77,7 +77,7 @@ export function sleigh() {
 }
 
 // ---------- camera
-const C = { hangar: [0, 4.6, 16.5, 0, 2.35, 0], wide: [3.5, 5.5, 22, 0, 4.5, 0], side: [9.5, 4, 12.5, 0, 2.9, 1.4], close: [1.6, 4.9, 8.6, 0, 4, 0], dark: [2.4, 1.8, 13.5, 2.6, 3.3, 0], panel: [2.4, 4.4, 14.5, 2.9, 2.9, 0], mission: [4.4, 6.6, 14.5, .5, 2.7, -5], sky: [0, 4, 17, 1, 11.5, -20] };
+const C = { hangar: [0, 4.6, 16.5, 0, 2.35, 0], wide: [3.5, 5.5, 22, 0, 4.5, 0], side: [9.5, 4, 12.5, 0, 2.9, 1.4], close: [1.6, 4.9, 8.6, 0, 4, 0], dark: [2.4, 1.8, 13.5, 2.6, 3.3, 0], panel: [2.4, 4.4, 14.5, 2.9, 2.9, 0], mission: [11.5, 7.6, 12.6, -.6, 3.9, -3.6], sky: [0, 4, 17, 1, 11.5, -20] };
 const P = V(2.4, 1.8, 13.5), L = V(2.6, 3.3, 0); let shot = 'dark', camRate = 2.2, shakeAmt = 0;
 export const shoot = (n, r = 2.2) => { shot = n; camRate = r; };
 export const shake = a => { shakeAmt = Math.max(shakeAmt, a); };
