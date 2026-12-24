@@ -46,8 +46,8 @@ const screens = {
     const ep = epoch; W.shoot('panel'); W.setPower(1); show('cam', 'acts'); title('Learn my pilot', 'Only the pilot should be in the picture.'); mech.face('scan'); mech.pose({ hy: .25, hx: .1 }); $('bar').style.width = 0;
     const codeOnly = () => { S.face = null; save(); redo ? go('hangar') : go('build'); };
     const begin = async () => {
-      btns([]); $('camMsg').textContent = 'Warming up my eyes…';
-      try { if (!await camOn(ep)) return; } catch (e) { if (ep !== epoch) return; $('camMsg').textContent = ''; title('I can’t see', 'Ask a grown-up to allow the camera, then try again.'); btns([['Try again', begin, 'main'], ['Use the code only', codeOnly]]); return; }
+      show('cam', 'acts'); btns([]); $('camMsg').textContent = 'Warming up my eyes…';
+      try { if (!await camOn(ep)) return; } catch (e) { if (ep !== epoch) return; show('acts'); $('camMsg').textContent = ''; title('I can’t see', 'Ask a grown-up to allow the camera, then try again.'); btns([['Try again', begin, 'main'], ['Use the code only', codeOnly]]); return; }
       const steps = ['Look straight at me', 'Turn your head a little left', 'Now a little right', 'Chin up a tiny bit', 'Biggest smile!'], got = []; let miss = 0;
       for (let i = 0; i < steps.length; i++) {
         $('camMsg').textContent = steps[i]; say(steps[i]); await sleep(1100);
@@ -76,8 +76,8 @@ const screens = {
     const ep = epoch; W.shoot('panel'); W.setPower(.55); mech.paint(S.paint); mech.label(S.mech); mech.face('scan'); mech.pose({ hx: .1 }); $('bar').style.width = 0; show(S.face ? 'cam' : '', 'acts'); title(`${bot()} is on guard`, S.face ? 'I obey only my pilot.' : 'Enter the pilot code to wake me.');
     const code = () => go('code');
     const scan = async () => {
-      btns([['Use pilot code', code]]); $('camMsg').textContent = 'Scanning…';
-      try { if (!await camOn(ep)) return; } catch { if (ep !== epoch) return; $('camMsg').textContent = ''; title('I can’t see', 'Allow the camera, or use the pilot code.'); btns([['Try again', scan, 'main'], ['Use pilot code', code]]); return; }
+      show('cam', 'acts'); btns([['Use pilot code', code]]); $('camMsg').textContent = 'Scanning…';
+      try { if (!await camOn(ep)) return; } catch { if (ep !== epoch) return; show('acts'); $('camMsg').textContent = ''; title('I can’t see', 'Allow the camera, or use the pilot code.'); btns([['Try again', scan, 'main'], ['Use pilot code', code]]); return; }
       let yes = 0, no = 0, t = Date.now(), seen = 0;
       while (ep === epoch) {
         let f; try { f = await F.look(); } catch { f = []; } if (ep !== epoch) return; const a = f[0]; box(a ? [a] : []);

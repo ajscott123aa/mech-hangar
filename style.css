@@ -13,7 +13,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
 #hint{position:absolute;left:0;right:0;bottom:calc(150px + var(--sb));text-align:center;font-size:36px;text-shadow:0 3px 14px #000c;pointer-events:none}
 [data-s=mission] #hint,[data-s=guard] #hint{bottom:calc(76px + var(--sb))}
 #meter{position:absolute;left:50%;bottom:calc(36px + var(--sb));translate:-50% 0;width:min(520px,76vw);height:28px;border-radius:14px;background:var(--deck);overflow:hidden;padding:5px}#meter i{display:block;height:100%;width:0;border-radius:9px;background:var(--amber);transition:width .12s}
-#panel{position:absolute;right:max(26px,3.5vw);top:50%;translate:0 -50%;width:min(420px,40vw);max-height:94vh;padding:26px;border-radius:24px;background:var(--deck);display:flex;flex-direction:column;gap:14px}
+#panel{position:absolute;right:max(26px,3.5vw);top:50%;translate:0 -50%;width:min(420px,40vw);max-height:94%;overflow-y:auto;touch-action:pan-y;padding:26px;border-radius:24px;background:var(--deck);display:flex;flex-direction:column;gap:14px}
 #panel h1{margin:0;font-size:42px;line-height:1.02;text-wrap:balance}#panel p{margin:0;color:#d9cfba}
 [data-s=wake] #panel,[data-s=hangar] #panel,[data-s=guard] #panel,[data-s=mission] #panel{visibility:hidden}
 [data-s=denied] #panel h1{color:#ff7565}
@@ -34,6 +34,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
 [data-s=won] #panel{top:auto;bottom:calc(30px + var(--sb));translate:50% 0;right:50%}
 body::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 160px 30px #ff2a1a;opacity:0}.siren::after{animation:sir .45s 8 alternate}@keyframes sir{to{opacity:.9}}
 dialog{border:0;border-radius:22px;background:#26302e;color:var(--paper);width:min(460px,90vw);padding:26px;touch-action:auto}dialog::backdrop{background:#000a}dialog>div{display:grid;gap:13px}dialog h2{margin:0;font-size:30px}dialog p{margin:0}dialog .btn{width:100%}#strict{width:100%;height:36px;accent-color:var(--amber)}.ends{display:flex;justify-content:space-between}.ends i{font-style:normal;font-size:15px}
-@media (orientation:portrait){#caption{top:calc(88px + var(--st))}#panel{right:50%;translate:50% 0;top:auto;bottom:calc(24px + var(--sb));width:min(520px,92vw);max-height:62vh}#cmds{grid-template-columns:repeat(4,1fr);width:92vw}#hint{bottom:calc(270px + var(--sb))}.camview{max-height:32vh;justify-self:center;width:auto;height:32vh}}
+@media (orientation:portrait){#caption{top:calc(88px + var(--st))}#panel{right:50%;translate:50% 0;top:auto;bottom:calc(24px + var(--sb));width:min(520px,92vw);max-height:calc(100% - 110px)}#cmds{grid-template-columns:repeat(4,1fr);width:92vw}#hint{bottom:calc(270px + var(--sb))}#panel>*{flex-shrink:0}.camview{justify-self:center;width:auto;height:min(32vh,340px)}}
 @media (max-height:820px){#panel{padding:20px;gap:10px}#panel h1{font-size:34px}#keys button{height:58px}.btn{min-height:50px;font-size:21px}#cmds button{height:92px}}
 @media (prefers-reduced-motion:reduce){.siren::after{animation:none;opacity:.4}.beam{animation:none;top:50%}}
+@media (max-width:500px){#panel{padding:18px;gap:9px}#panel h1{font-size:32px}.camview{height:25vh}#keys button{height:52px}#cmds{gap:7px}#cmds button{height:84px;font-size:17px}#hint{font-size:27px;bottom:calc(215px + var(--sb))}#caption{font-size:19px}}
+#oops{position:absolute;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#0f1514;font-size:24px;text-align:center}

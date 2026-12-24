@@ -38,4 +38,6 @@
     <button class="btn main" id="sealBtn">Seal for delivery</button><button class="btn quiet" id="eraseBtn">Erase everything</button></div>
   <button class="btn quiet" id="gClose">Close</button>
 </dialog>
-<script type="module" src="js/main.js"></script></body></html>
+<div id="oops" hidden><p>The hangar doors are stuck. Check the Wi-Fi.</p><button class="btn main" onclick="location.reload()">Try again</button></div>
+<script>(function(){function f(){if(!document.body.dataset.s)document.getElementById('oops').hidden=false}addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT')f()},true);setTimeout(f,25000);setInterval(function(){if(document.body.dataset.s)document.getElementById('oops').hidden=true},1000)})()</script>
+<script type="module" src="js/main.js" onerror="document.getElementById('oops').hidden=false"></script></body></html>
