@@ -23,9 +23,9 @@ else if(uF>4.5&&uF<5.5){diffuseColor.rgb=vec3(1.,.74,.16);float b=fract(vO.y*.4+
 else if(uF>5.5){vec3 p=abs(fract(vO.y*.28+vO.x*.12-uT*.18+vec3(0.,.667,.333))*6.-3.)-1.;diffuseColor.rgb=mix(vec3(1.),clamp(p,0.,1.),.82);}`); }; return m; }
 const REST = { y: 0, ry: 0, lean: 0, tw: 0, hx: 0, hy: 0, ax: .08, az: .2, ay: 0, ae: -.35, ah: 0, bx: .08, bz: .2, by: 0, be: -.35, bh: 0, la: 0, ka: 0, lb: 0, kb: 0, cr: .06, st: .1 };
 export class Mech {
-  constructor() {
+  constructor(plain) {
     Object.assign(this, { root: new T.Group(), cur: { ...REST }, target: { ...REST }, rate: 7, baseRy: 0, loop: null, t: 0, thrust: 0, flame: 0, mood: 'off', power: 1, level: 0, aura: 0, auraT: 0, freeze: 0 });
-    const M = this.mats = { main: armor(toon('#e33')), trim: toon('#fff'), dark: toon('#223'), steel: toon('#aab4c8'), gold: toon('#fc3'), glow: new T.MeshBasicMaterial({ color: '#ff0', toneMapped: false }) };
+    const M = this.mats = { main: plain ? toon('#e33') : armor(toon('#e33')), trim: toon('#fff'), dark: toon('#223'), steel: toon('#aab4c8'), gold: toon('#fc3'), glow: new T.MeshBasicMaterial({ color: '#ff0', toneMapped: false }) };
     const add = (g, m, x, y, z, p, w = .04) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); if (w) ink(o, w); return o; };
     const B = (w, h, d, m, x, y, z, p, o, iw) => add(blk(w, h, d, o), m, x, y, z, p, iw), G = (x, y, z, p) => { const g = new T.Group(); g.position.set(x, y, z); p.add(g); return g; };
     const cyl = (a, b, h, m, x, y, z, p, ax, n = 12) => { const o = add(new T.CylinderGeometry(a, b, h, n), m, x, y, z, p); if (ax === 'x') o.rotation.z = Math.PI / 2; if (ax === 'z') o.rotation.x = Math.PI / 2; return o; };
@@ -86,6 +86,8 @@ export class Mech {
     this.helmet(0); this.paint(0); this.label('TITAN'); this.face('off');
   }
   paint(i) { const p = this.pal = PAINTS[i] || PAINTS[0]; for (const k of ['main', 'trim', 'dark', 'gold', 'glow']) this.mats[k].color.set(p[k]); this.auraM.forEach(m => m.uniforms.c.value.set(p.glow)); this.face(this.mood); }
+  // A one-off paint job, for rival mechs.
+  custom(p) { this.pal = p; for (const k of ['main', 'trim', 'dark', 'gold', 'glow']) this.mats[k].color.set(p[k]); this.auraM.forEach(m => m.uniforms.c.value.set(p.glow)); this.face(this.mood); }
   finish(i) { FX.uF.value = i; }
   helmet(i) { this.helms.forEach((h, j) => { h.visible = i === j; }); }
   setLevel(n) { n = Math.min(6, n); this.level = n; this.tiers.forEach((t, i) => t.forEach(o => { o.visible = i <= n; })); this.root.scale.setScalar(1 + n * .035); this.auraT = n >= 5 ? .35 : 0; if (n >= 6) { this.mats.trim.color.set('#ffd75a'); this.mats.gold.color.set('#fff'); } else this.paint(PAINTS.indexOf(this.pal)); }

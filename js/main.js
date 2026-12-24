@@ -5,6 +5,8 @@ import * as W from './stage.js';
 import * as F from './face.js';
 import * as M from './mission.js';
 import * as Tr from './train.js';
+import { play } from './runner.js';
+import { kingName } from './boss.js';
 import { LINES } from './lines.js';
 import { fmt, info, progress, autoGain, missionPay } from './power.js';
 import { PAINTS, FINISH, HELMET } from './mech.js';
@@ -24,8 +26,8 @@ const unlocks = l => { const a = [...FINISH.filter(f => f.lv === l).map(f => f.n
 Tr.init({ say, unlocks, tune });
 function look() { mech.finish(S.finish); mech.helmet(S.helmet); mech.label(S.mech); mech.paint(S.paint); mech.setLevel(S.level); }
 function go(s, arg) {
-  epoch++; state = s; busy = false; clearTimeout(offT); document.body.dataset.s = s; document.body.classList.remove('siren', 'parcel', 'opening', 'cine', 'busy', 'impact'); $('flash').classList.remove('on'); $('evo').classList.remove('on'); $('combo').textContent = ''; $('pops').replaceChildren();
-  Tr.stop(); W.reset(); Object.keys(M.input).forEach(k => delete M.input[k]); W.place('hangar'); if (!['hangar', 'train', 'shop', 'mission'].includes(s)) Mu.stop(); box(); title(''); btns([]); hint(''); $('meter').hidden = true; screens[s](arg);
+  epoch++; state = s; busy = false; clearTimeout(offT); document.body.dataset.s = s; document.body.classList.remove('siren', 'parcel', 'opening', 'cine', 'busy', 'impact', 'bossing'); $('flash').classList.remove('on'); $('evo').classList.remove('on'); $('combo').textContent = ''; $('pops').replaceChildren();
+  Tr.stop(); W.reset(); Object.keys(M.input).forEach(k => delete M.input[k]); W.place('hangar'); if (!['hangar', 'train', 'shop', 'mission', 'board', 'run'].includes(s)) Mu.stop(); box(); title(''); btns([]); hint(''); $('meter').hidden = true; screens[s](arg);
 }
 const hint = t => { $('hint').textContent = t; };
 
@@ -123,13 +125,31 @@ const screens = {
   train(k) {
     const ep = epoch; lights(1); show(); stat(); power = S.power; autoBtn(); tune('train'); say(k === 'lift' ? 'lift' : 'train'); hint(k === 'lift' ? 'TAP FAST to lift!' : 'TAP FAST to punch!'); Tr.start(k); W.forever(hud); wait(4).then(() => hint('')); watch(ep);
   },
-  async mission() {
-    const i = S.missions % M.MISSIONS.length, m = M.MISSIONS[i], tough = Math.min(4, Math.floor(S.missions / 4) + Math.floor(S.level / 3)); lights(1); W.place(m.sky); show(); mech.face('open'); $('hudTitle').textContent = m.title; F.close(); tune('mission', 'drama');
-    await M.run(m, tough, { say, hint, tune, meter: v => { $('meter').hidden = v === null; $('meter').firstElementChild.style.width = (v || 0) * 100 + '%'; }, prog: (n, of) => { $('hudStat').textContent = `${n} of ${of} done`; } });
-    const pay = missionPay(S.power); S.missions++; Tr.gainPower(pay); save(); $('flash').classList.add('on'); await wait(.15); W.reset(); W.place('hangar'); mech.face('happy'); W.shoot('hero', 9, 1); await wait(.1); $('flash').classList.remove('on'); sfx.yes(); mech.pose({ ax: -2.9, bx: -2.9, az: .3, bz: .3 }, 9); Tr.pop('+' + fmt(pay), true, V(0, 5, 1)); say('won'); await wait(2.4);
-    if (Tr.level() > S.level) await Tr.evolve(Tr.level()); W.shoot('hangar'); mech.face('happy'); mech.pose({ az: 1, bz: 1, ae: -2, be: -2 }); show('acts'); title('Mission complete', `Power bonus: +${fmt(pay)}. Next: ${M.MISSIONS[S.missions % 4].title}.`); document.body.dataset.s = 'won'; tune('hangar', 'fun'); btns([['Next mission', () => go('mission'), 'main'], ['Back to the hangar', () => go('hangar')]]);
+  // ---- choose a mission. The boss opens once the other four are done.
+  board() {
+    F.close(); W.shoot('panel'); tune('hangar'); look(); mech.face('open'); show('acts'); const n = nextUp(), left = [0, 1, 2, 3].filter(i => !S.done[i]).length; title('Missions', left ? `Finish ${left} more to unlock the boss.` : 'The boss is waiting for you.');
+    btns([...M.MISSIONS.map((m, i) => { const shut = i === 4 && left; return [i === 4 ? `Boss battle: ${kingName()}` : m.title, () => { if (shut) sfx.no(); else go('mission', i); }, shut ? 'shut' : i === n ? 'main' : '']; }), ['Back', () => go('hangar'), 'quiet']]);
+  },
+  async mission(i = nextUp()) {
+    const m = M.MISSIONS[i], king = i === 4, tough = Math.min(4, S.done[i] + Math.floor(S.level / 3)); lights(1); W.place(king ? 'dread' : m.sky); show(); look(); mech.face('open'); $('hudTitle').textContent = m.title; $('hudStat').textContent = ''; F.close(); tune('mission', 'drama');
+    await M.run(m, tough, { say, hint, tune, meter: v => { $('meter').hidden = v === null; $('meter').firstElementChild.style.width = (v || 0) * 100 + '%'; }, prog: (n, of) => { $('hudStat').textContent = king ? `Round ${n} of ${of}` : `${n} of ${of} done`; } });
+    const pay = missionPay(S.power) * (king ? 3 : 1); S.missions++; S.done[i]++; await prize(pay, king ? 'bosswon' : 'won');
+    title(king ? 'Boss defeated' : 'Mission complete', `Power bonus: +${fmt(pay)}.`); const n = nextUp(); btns([[`Next: ${n === 4 ? 'Boss battle' : M.MISSIONS[n].title}`, () => go('mission', n), 'main'], ['Pick a mission', () => go('board')], ['Back to the hangar', () => go('hangar')]]);
+  },
+  // ---- Mech Rush, the number gate game
+  async run() {
+    F.close(); lights(1); look(); W.place('candy'); show(); $('hudTitle').textContent = `Mech Rush ${S.rush}`; $('hudStat').textContent = ''; const lv = S.rush;
+    const r = await play(lv, Math.min(.5, S.slips * .17), { say, hint, tune, stat: n => { $('hudStat').textContent = `Army ${fmt(n)}`; }, boss: (name, u) => { document.body.classList.toggle('bossing', !!name); if (name) { $('bossbar').firstElementChild.textContent = name; $('hearts').replaceChildren(); $('bosshp').style.width = Math.max(0, u) * 100 + '%'; } } });
+    const top = r.best > S.rushBest; S.rushBest = Math.max(S.rushBest, r.best); const pay = missionPay(S.power) * (r.win ? .8 : .15); if (r.win) { S.rush++; S.slips = 0; } else S.slips++; await prize(pay, r.win ? 'won' : 'rushlose', !r.win);
+    title(r.win ? `Level ${lv} clear` : 'So close!', `${r.win ? `${fmt(r.army)} mechs made it. ` : `Your army reached ${fmt(r.best)}. `}${top && lv > 1 ? 'New record! ' : ''}Power bonus: +${fmt(pay)}.`); btns([[r.win ? `Play level ${S.rush}` : 'Try again', () => go('run'), 'main'], ['Back to the hangar', () => go('hangar')]]);
   },
 };
+const nextUp = () => { const d = S.done, lo = Math.min(...d); return d.indexOf(lo); };
+// Back to the hangar in a flash, bonus power, maybe an evolution, then a results panel.
+async function prize(pay, line, sad) {
+  Tr.gainPower(pay); save(); $('flash').classList.add('on'); await wait(.15); W.reset(); hint(''); $('meter').hidden = true; W.place('hangar'); W.shoot('hero', 9, 1); await wait(.1); $('flash').classList.remove('on'); mech.face('happy'); if (sad) { mech.pose({ ax: -1.5, bx: -1.5, az: 1.1, bz: 1.1, ae: -2, be: -2 }, 8); sfx.scan(); } else { sfx.yes(); mech.pose({ ax: -2.9, bx: -2.9, az: .3, bz: .3 }, 9); } Tr.pop('+' + fmt(pay), true, V(0, 5, 1)); say(line); await wait(2.2);
+  if (Tr.level() > S.level) await Tr.evolve(Tr.level()); W.shoot('hangar'); mech.face('happy'); mech.pose({ az: 1, bz: 1, ae: -2, be: -2 }); show('acts'); document.body.dataset.s = 'won'; tune('hangar', 'fun');
+}
 function stat() { $('hudTitle').textContent = S.mech; $('hudStat').textContent = `Power ${fmt(S.power)}`; }
 let power = 0; function hud() { power += (S.power - power) * .25; if (Math.abs(S.power - power) < 1) power = S.power; $('pow').textContent = fmt(power); $('pbar').style.width = progress(S.power) * 100 + '%'; $('next').textContent = `Next evolution at ${fmt(info(S.level + 1).at)}`; }
 const autoBtn = () => { $('auto').classList.toggle('on', !!S.auto); $('auto').setAttribute('aria-pressed', !!S.auto); $('autoS').textContent = S.auto ? 'On' : 'Off'; };
@@ -159,7 +179,7 @@ const cmds = {
 async function order(k) {
   if (state !== 'hangar' || busy) return; A.unlock(); sfx.click();
   if (last === 'stranger') { go('denied'); return; }
-  if (k === 'mission' || k === 'shop') { go(k); return; } if (k === 'punch' || k === 'lift') { go('train', k); return; }
+  if (k === 'mission') { go('board'); return; } if (k === 'shop' || k === 'run') { go(k); return; } if (k === 'punch' || k === 'lift') { go('train', k); return; }
   const ep = epoch; busy = true; document.body.classList.add('busy'); await cmds[k](); if (ep !== epoch) return; busy = false; document.body.classList.remove('busy'); mech.pose(); mech.face('open'); W.shoot('hangar');
 }
 document.querySelectorAll('[data-cmd]').forEach(b => { b.onclick = () => order(b.dataset.cmd); });
@@ -167,9 +187,9 @@ $('leave').onclick = () => { sfx.click(); document.body.classList.remove('busy')
 
 // ---- touch on the scene. Taps count the moment a finger lands, and every finger counts.
 let down = null; const cv = $('scene');
-cv.addEventListener('pointerdown', e => { A.unlock(); if (state === 'train') { hint(''); Tr.tap(true); return; } down = { x: e.clientX, y: e.clientY, id: e.pointerId, used: false }; if (M.input.tap) { down.used = true; M.input.tap(); } });
-cv.addEventListener('pointermove', e => { if (down && down.id === e.pointerId && !down.used && down.y - e.clientY > 50 && M.input.up) { down.used = true; M.input.up(); } });
-const lift = e => { if (!down || down.id !== e.pointerId) return; const d = down; down = null; if (!d.used && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 40 && state === 'hangar' && !busy && W.hitMech(e.clientX, e.clientY)) boop(); };
+cv.addEventListener('pointerdown', e => { A.unlock(); if (state === 'train') { hint(''); Tr.tap(true); return; } const I = M.input; if (I.tap) I.tap(); if (down && I.move) return; down = { x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, id: e.pointerId, used: !!I.tap }; I.move?.(e.clientX, e.clientY, 0, 0); });
+cv.addEventListener('pointermove', e => { if (!down || down.id !== e.pointerId) return; const I = M.input, dx = e.clientX - down.x, dy = e.clientY - down.y; if (I.move) { I.move(e.clientX, e.clientY, e.clientX - down.px, e.clientY - down.py); down.px = e.clientX; down.py = e.clientY; down.used = true; } if (down.used) return; if (I.up && dy < -50) { down.used = true; I.up(); } else if (I.side && Math.abs(dx) > 45) { down.used = true; I.side(Math.sign(dx)); } });
+const lift = e => { if (!down || down.id !== e.pointerId) return; const d = down; down = null; M.input.end?.(); if (!d.used && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 40 && state === 'hangar' && !busy && W.hitMech(e.clientX, e.clientY)) boop(); };
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
 async function boop() { if (last === 'stranger') return; busy = true; const ep = epoch; sfx.clank(); mech.face('happy'); say('boop'); mech.pose({ lean: -.12, hy: .35, cr: .15 }, 12); await wait(.35); mech.pose({ hy: -.2 }, 9); await wait(1); if (ep !== epoch) return; mech.pose(); mech.face('open'); busy = false; }
 
@@ -186,7 +206,7 @@ let testing = false; $('test').onclick = async () => { testing = !testing; if (!
 $('gClose').onclick = () => $('grown').close(); $('grown').addEventListener('close', () => { testing = false; });
 
 // ---- lifecycle: leaving the app locks the mech
-document.addEventListener('visibilitychange', () => { if (document.hidden) { A.hush(); Mu.stop(); save(); F.close(); } else { wake(); if (['hangar', 'train', 'shop', 'mission', 'denied', 'code', 'lock'].includes(state)) { document.body.classList.remove('busy'); trust = 0; go('lock'); } else if (state === 'enroll') go('enroll'); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { A.hush(); Mu.stop(); save(); F.close(); } else { wake(); if (['hangar', 'train', 'shop', 'mission', 'board', 'run', 'denied', 'code', 'lock'].includes(state)) { document.body.classList.remove('busy'); trust = 0; go('lock'); } else if (state === 'enroll') go('enroll'); } });
 const wake = () => navigator.wakeLock?.request('screen').catch(() => {}); document.addEventListener('pointerdown', () => { A.unlock(); wake(); }, { capture: true }); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 look(); go(!S.code ? 'setup' : !S.mech ? 'sealed' : 'lock');
